@@ -1,0 +1,17 @@
+FROM docker:29-cli AS dockercli
+
+FROM debian:trixie
+ENV container=docker DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends systemd systemd-sysv dbus dbus-user-session libpam-systemd \
+      ca-certificates curl procps \
+ && rm -rf /var/lib/apt/lists/* \
+ && systemctl mask getty.target systemd-logind-varlink.socket 2>/dev/null || true
+COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=dockercli /usr/local/libexec/docker/cli-plugins /usr/local/libexec/docker/cli-plugins
+ARG DOCKER_GID=998
+RUN (getent group "${DOCKER_GID}" >/dev/null || groupadd -g "${DOCKER_GID}" docker) \
+ && useradd -m -u 1001 -s /bin/sh tester \
+ && usermod -aG "$(getent group "${DOCKER_GID}" | cut -d: -f1)" tester
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]

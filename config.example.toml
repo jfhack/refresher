@@ -1,0 +1,88 @@
+# refresher configuration.
+#
+# Location:  /etc/refresher/config.toml          (system service, root)
+#            ~/.config/refresher/config.toml     (user service)
+# Extra files in conf.d/*.toml next to it are merged in lexical order; later wins.
+# Compose labels (refresher.stable/window/mode) override this per project;
+# per service, refresher.enable=true overrides exclude_images and
+# refresher.rebuild overrides rebuild. allow_labels = false turns labels off.
+#
+# Every key is optional; the values shown are the built-in defaults.
+# Unknown keys are an error. Reload with: systemctl [--user] reload refresher
+# Show the merged result with: refresher config
+
+# How often each image tag is checked against its registry (±10% jitter).
+# A check is a manifest HEAD request; it doesn't pull and doesn't count
+# against Docker Hub's pull rate limit.
+#check_interval = "1h"
+
+# A new digest must stay unchanged this long before it is pulled and deployed.
+# Several pushes in a row then cause one redeploy, after the last one.
+#stable = "1h"
+
+# When a redeploy may start: "" = any time, or "HH:MM-HH:MM" in the host's
+# local time zone. May wrap past midnight ("22:00-02:00"). Only the start must
+# fall inside the window. Pulls don't wait for the window.
+#window = ""
+
+# How a project is redeployed:
+#   "changed": docker compose ... up -d <running services>
+#              Compose recreates only the services whose image/config changed.
+#   "full":    docker compose ... down <running services>, then up -d <running services>
+#              Everything restarts. Never removes volumes or images.
+#mode = "changed"
+
+# Which projects are managed:
+#   "all":     every Compose project on this Docker daemon
+#   "labeled": only projects with at least one service labelled refresher.enable=true
+#              or refresher.rebuild
+#select = "all"
+
+# Projects never managed (by Compose project name).
+#exclude_projects = []
+
+# Images not tracked. Globs on the normalized reference
+# (e.g. "docker.io/library/nginx:1.31"); "*" also matches "/". An untagged
+# image is ":latest". A service labelled refresher.enable=true is tracked anyway.
+#exclude_images = ["*:latest"]
+
+# Rebuild services that have a build section in their compose file, instead
+# of pulling them, when one of their base images changes:
+# docker compose ... build --pull, then a redeploy.
+# Base images come from the Dockerfile; ones matching exclude_images aren't
+# watched. Builds don't wait for the window, the redeploy does. The label
+# refresher.rebuild ("true", "false" or a list of images) overrides it per service.
+#rebuild = false
+
+# Keep the image a redeploy replaced (one per image per project), for manual
+# rollback; `refresher status` shows its ID. The one before that is removed if
+# no container uses it. false = remove the replaced image right away.
+#keep_previous_image = true
+
+# Let compose labels override this file: refresher.stable/window/mode,
+# refresher.enable=true past exclude_images, and refresher.rebuild.
+#allow_labels = true
+
+# Maximum run time of one docker pull / docker compose command (builds: build_timeout).
+#command_timeout = "10m"
+
+# Maximum run time of one docker compose build. A build that fails or times
+# out changes nothing; the project backs off and retries.
+#build_timeout = "1h"
+
+# After a redeploy, how long to wait for every service to run the new image
+# (and be healthy, if it has a healthcheck) before declaring failure.
+#verify_timeout = "2m"
+
+# Logging to stderr (journald): debug | info | warn | error, and text | json.
+#log_level = "info"
+#log_format = "text"
+
+# Per-project overrides, by Compose project name.
+#[projects.myapp]
+#stable = "2h"
+#window = "03:00-05:00"
+#mode   = "full"
+#rebuild = true
+#build_timeout = "2h"
+#enable = false      # same as listing it in exclude_projects

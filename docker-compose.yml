@@ -1,0 +1,71 @@
+#   docker compose run --rm dev make lint test
+#   docker compose run --rm integration
+# Set HOST_UID/HOST_GID/DOCKER_GID if not 1000/1000/998.
+
+x-go: &go
+  build:
+    context: .
+    dockerfile: Dockerfile.dev
+  image: refresher-dev:local
+  working_dir: /src
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  environment:
+    HOME: /tmp
+    GOCACHE: /src/.cache/go-build
+    GOMODCACHE: /src/.cache/gomod
+    GOFLAGS: -modcacherw
+    CGO_ENABLED: "0"
+  volumes:
+    - .:/src
+
+services:
+  dev:
+    <<: *go
+    network_mode: none
+    profiles: ["tools"]
+
+  mod:
+    <<: *go
+    profiles: ["tools"]
+
+  integration:
+    <<: *go
+    network_mode: host
+    group_add: ["${DOCKER_GID:-998}"]
+    volumes:
+      - .:/src
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: ["make", "integration"]
+    profiles: ["tools"]
+
+  #   docker compose run --rm dev make build dist VERSION=v0.0.0-test
+  #   docker compose --profile tools up -d --build systemd
+  #   docker compose --profile tools exec systemd sh /src/packaging/test/systemd-install-test.sh /src/refresher /src/dist v0.0.0-test
+  #   docker compose --profile tools down
+  systemd:
+    build:
+      context: packaging/test
+      dockerfile: Dockerfile.systemd
+      args:
+        DOCKER_GID: "${DOCKER_GID:-998}"
+    image: refresher-systemd-test:local
+    # systemd needs a writable cgroup; test-only.
+    privileged: true
+    cgroup: private
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+    volumes:
+      - .:/src:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    profiles: ["tools"]
+
+  shellcheck:
+    image: koalaman/shellcheck:stable
+    network_mode: none
+    working_dir: /mnt
+    volumes:
+      - .:/mnt:ro
+    command: ["install.sh", "packaging/test/systemd-install-test.sh"]
+    profiles: ["tools"]

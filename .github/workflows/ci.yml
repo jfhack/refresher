@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: lint and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: make lint test
+      - run: make dist VERSION=v0.0.0-ci
+
+  integration:
+    name: integration tests (dockerd, compose, registry:2)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: make integration
+
+  install:
+    name: install.sh under systemd
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: make build dist VERSION=v0.0.0-ci
+      - name: Boot the systemd container
+        run: |
+          export DOCKER_GID=$(stat -c %g /var/run/docker.sock)
+          docker compose --profile tools up -d --build systemd
+      - name: Run the installer tests
+        run: |
+          docker compose --profile tools exec -T systemd \
+            sh /src/packaging/test/systemd-install-test.sh /src/refresher /src/dist v0.0.0-ci
+      - name: Journal on failure
+        if: failure()
+        run: docker compose --profile tools exec -T systemd journalctl --no-pager -n 200
+      - if: always()
+        run: docker compose --profile tools down

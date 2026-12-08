@@ -1,0 +1,23 @@
+[Unit]
+Description=refresher: automatic image refresh for Docker Compose projects
+Documentation=https://github.com/jfhack/refresher
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+
+[Service]
+Type=simple
+ExecStart=@BINARY@ daemon
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=10
+# SIGTERM refresher only, so a running docker compose command can finish.
+KillMode=mixed
+TimeoutStopSec=15min
+StateDirectory=refresher
+StateDirectoryMode=0700
+# No HOME here; the docker CLI needs its config for credentials and plugins.
+Environment=DOCKER_CONFIG=/root/.docker
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

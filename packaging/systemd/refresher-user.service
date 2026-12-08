@@ -1,0 +1,19 @@
+[Unit]
+Description=refresher: automatic image refresh for Docker Compose projects
+Documentation=https://github.com/jfhack/refresher
+@ROOTLESS@After=docker.service
+
+[Service]
+Type=simple
+ExecStart=@BINARY@@ARGS@ daemon
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=10
+# SIGTERM refresher only, so a running docker compose command can finish.
+KillMode=mixed
+TimeoutStopSec=15min
+@ROOTLESS@Environment=DOCKER_HOST=unix://%t/docker.sock
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
