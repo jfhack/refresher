@@ -60,17 +60,33 @@ func (v *statusView) when(t time.Time) string {
 		return "never"
 	}
 	t = t.Local()
-	d := t.Sub(v.now).Round(time.Minute)
+	d := t.Sub(v.now)
 	rel := ""
-	switch {
-	case d > 0:
-		rel = "in " + config.FormatDuration(d)
-	case d < 0:
-		rel = config.FormatDuration(-d) + " ago"
-	default:
+	switch span := relSpan(d.Abs()); {
+	case span == "":
 		rel = "now"
+	case d > 0:
+		rel = "in " + span
+	default:
+		rel = span + " ago"
 	}
 	return fmt.Sprintf("%s (%s)", t.Format("2006-01-02 15:04"), rel)
+}
+
+func relSpan(d time.Duration) string {
+	const day = 24 * time.Hour
+	if d = d.Round(time.Minute); d < day {
+		if d == 0 {
+			return ""
+		}
+		return config.FormatDuration(d)
+	}
+	d = d.Round(time.Hour)
+	s := fmt.Sprintf("%dd", d/day)
+	if h := (d % day) / time.Hour; h > 0 {
+		s += fmt.Sprintf("%dh", h)
+	}
+	return s
 }
 
 func familiar(ref string) string {

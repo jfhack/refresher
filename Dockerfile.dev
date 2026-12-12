@@ -1,6 +1,6 @@
 FROM docker:29-cli AS dockercli
 
-FROM golang:1.27.4
+FROM golang:1.27.5
 RUN apt-get update \
  && apt-get install -y --no-install-recommends shellcheck \
  && rm -rf /var/lib/apt/lists/*
