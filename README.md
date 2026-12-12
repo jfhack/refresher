@@ -555,3 +555,6 @@ socket. If your IDs differ, set them:
   docker compose --profile tools down
   ```
 
+## License
+
+MIT. See [LICENSE](LICENSE).

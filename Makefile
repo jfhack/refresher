@@ -43,7 +43,7 @@ dist:
 		mkdir -p $$dir/packaging/systemd; \
 		CGO_ENABLED=0 GOOS=linux GOARCH=$$goarch GOARM=$$goarm \
 			$(GO) build -trimpath -ldflags "$(LDFLAGS)" -o $$dir/refresher ./cmd/refresher; \
-		cp install.sh config.example.toml README.md $$dir/; \
+		cp install.sh config.example.toml README.md LICENSE $$dir/; \
 		cp packaging/systemd/refresher.service packaging/systemd/refresher-user.service $$dir/packaging/systemd/; \
 		tar -C $(DIST) --sort=name --owner=0 --group=0 --numeric-owner --mtime=@$(SOURCE_DATE_EPOCH) \
 			-cf - $$name | gzip -9n >$(DIST)/$$name.tar.gz; \
